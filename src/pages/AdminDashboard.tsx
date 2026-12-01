@@ -34,6 +34,8 @@ import type { StudentInput } from '@/hooks/useStudents';
 import { useLecturers } from '@/hooks/useLecturers';
 import type { LecturerInput } from '@/hooks/useLecturers';
 import { usePublicationSettings } from '@/hooks/usePublicationSettings';
+import { useUsers } from '@/hooks/useUsers';
+import type { UserInput } from '@/hooks/useUsers';
 
 import { ScheduleFormModal } from '@/components/modals/ScheduleFormModal';
 import { StudentFormModal } from '@/components/modals/StudentFormModal';
@@ -41,14 +43,17 @@ import { LecturerFormModal } from '@/components/modals/LecturerFormModal';
 import { DeleteConfirmModal } from '@/components/modals/DeleteConfirmModal';
 import { ExcelUploadModal } from '@/components/modals/ExcelUploadModal';
 import { DosenExcelUploadModal } from '@/components/modals/DosenExcelUploadModal';
+import { UserFormModal } from '@/components/modals/UserFormModal';
 
 import type { ScheduleItem, Student, Lecturer, VisibleColumns } from '@/types';
+import type { AppUser } from '@/hooks/useUsers';
 
 const pageMeta: Record<AdminPage, { title: string; subtitle: string }> = {
   dashboard: { title: 'Dashboard', subtitle: 'Ringkasan administrasi akademik' },
   jadwal: { title: 'Jadwal Tugas Akhir', subtitle: 'Kelola seluruh jadwal ujian dan seminar' },
   mahasiswa: { title: 'Data Mahasiswa', subtitle: 'Daftar mahasiswa tugas akhir' },
   dosen: { title: 'Data Dosen', subtitle: 'Daftar dosen pembimbing dan penguji' },
+  pengguna: { title: 'Kelola Pengguna', subtitle: 'Manajemen akun admin sistem' },
   publikasi: { title: 'Pengaturan Publikasi', subtitle: 'Kontrol visibilitas jadwal publik' },
   template: { title: 'Template Undangan', subtitle: 'Kelola template undangan ujian dan seminar' },
   whatsapp: { title: 'Pengiriman WhatsApp', subtitle: 'Notifikasi jadwal via WhatsApp' },
@@ -94,6 +99,7 @@ export function AdminDashboard() {
   const students = useStudents();
   const lecturers = useLecturers();
   const pubSettings = usePublicationSettings();
+  const users = useUsers();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -151,6 +157,12 @@ export function AdminDashboard() {
             {active === 'dosen' && (
               <DosenPage
                 lecturers={lecturers}
+                onToast={showToast}
+              />
+            )}
+            {active === 'pengguna' && (
+              <PenggunaPage
+                users={users}
                 onToast={showToast}
               />
             )}
@@ -824,6 +836,129 @@ function PublikasiPage({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ---------- Pengguna Page ---------- */
+function PenggunaPage({
+  users,
+  onToast,
+}: {
+  users: ReturnType<typeof useUsers>;
+  onToast: (msg: string) => void;
+}) {
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AppUser | null>(null);
+  const [deleting, setDeleting] = useState<AppUser | null>(null);
+
+  const handleCreate = async (input: UserInput) => {
+    await users.create(input);
+    onToast('Pengguna berhasil ditambahkan');
+  };
+
+  const handleUpdate = async (input: UserInput) => {
+    if (!editing) return;
+    await users.update(editing.id, { name: input.name, role: input.role });
+    onToast('Data pengguna berhasil diperbarui');
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    await users.remove(deleting.id);
+    onToast('Pengguna berhasil dihapus');
+  };
+
+  if (users.error) return <ErrorState message={users.error} />;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <button className="btn-primary" onClick={() => { setEditing(null); setFormOpen(true); }}>
+          <Plus className="h-4 w-4" /> Tambah Pengguna
+        </button>
+      </div>
+
+      <div className="card overflow-hidden">
+        {users.loading ? (
+          <LoadingState />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-navy-50/50">
+                  <th className="px-4 py-3 font-semibold text-navy-700">No</th>
+                  <th className="px-4 py-3 font-semibold text-navy-700">Nama</th>
+                  <th className="px-4 py-3 font-semibold text-navy-700">Email</th>
+                  <th className="px-4 py-3 font-semibold text-navy-700">Role</th>
+                  <th className="px-4 py-3 font-semibold text-navy-700">Tanggal Dibuat</th>
+                  <th className="px-4 py-3 text-center font-semibold text-navy-700">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {users.data.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-16 text-center text-sm text-slate-400">
+                      Belum ada pengguna. Klik "Tambah Pengguna" untuk memulai.
+                    </td>
+                  </tr>
+                ) : (
+                  users.data.map((u, idx) => (
+                    <tr key={u.id} className="transition-colors hover:bg-navy-50/30">
+                      <td className="px-4 py-3 text-slate-500">{idx + 1}</td>
+                      <td className="px-4 py-3 font-medium text-navy-900">{u.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                      <td className="px-4 py-3">
+                        <Badge color={u.role === 'Admin' ? 'navy' : u.role === 'Operator' ? 'accent' : 'green'}>
+                          {u.role}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                        {new Date(u.created_at).toLocaleDateString('id-ID', {
+                          day: 'numeric', month: 'short', year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => { setEditing(u); setFormOpen(true); }}
+                            className="rounded-md p-1.5 text-slate-500 hover:bg-navy-100 hover:text-navy-700"
+                            title="Edit"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeleting(u)}
+                            className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                            title="Hapus"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <UserFormModal
+        open={formOpen}
+        onClose={() => { setFormOpen(false); setEditing(null); }}
+        onSubmit={editing ? handleUpdate : handleCreate}
+        initial={editing}
+      />
+
+      <DeleteConfirmModal
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={handleDelete}
+        title="Hapus Pengguna"
+        description={`Apakah Anda yakin ingin menghapus pengguna ${deleting?.name ?? ''}? Tindakan ini tidak dapat dibatalkan.`}
+      />
     </div>
   );
 }

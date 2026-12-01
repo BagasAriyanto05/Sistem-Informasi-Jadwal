@@ -6,6 +6,7 @@ import {
   Settings2,
   FileText,
   MessageCircle,
+  ShieldCheck,
   LogOut,
   X,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ export type AdminPage =
   | 'jadwal'
   | 'mahasiswa'
   | 'dosen'
+  | 'pengguna'
   | 'publikasi'
   | 'template'
   | 'whatsapp';
@@ -33,6 +35,7 @@ const navItems: Array<{ id: AdminPage; label: string; icon: React.ReactNode }> =
   { id: 'jadwal', label: 'Jadwal Tugas Akhir', icon: <CalendarDays className="h-[18px] w-[18px]" /> },
   { id: 'mahasiswa', label: 'Data Mahasiswa', icon: <Users className="h-[18px] w-[18px]" /> },
   { id: 'dosen', label: 'Data Dosen', icon: <UserCog className="h-[18px] w-[18px]" /> },
+  { id: 'pengguna', label: 'Kelola Pengguna', icon: <ShieldCheck className="h-[18px] w-[18px]" /> },
   { id: 'publikasi', label: 'Pengaturan Publikasi', icon: <Settings2 className="h-[18px] w-[18px]" /> },
   { id: 'template', label: 'Template Undangan', icon: <FileText className="h-[18px] w-[18px]" /> },
   { id: 'whatsapp', label: 'Pengiriman WhatsApp', icon: <MessageCircle className="h-[18px] w-[18px]" /> },
