@@ -290,6 +290,7 @@ export const programStudyOptions: string[] = [
   "Magister Teknik Elektro",
   "Magister Teknik Industri Manajement",
   "Doktor Teknik Elektro",
+  "test update push"
 ];
 
 export const formatDateID = (isoDate: string): string => {
